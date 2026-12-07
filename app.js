@@ -16,7 +16,7 @@ const THEME_KEY = 'tes_theme_v1';
 const FAILED_KEY = 'tes_failed_ids_v1';
 const SRS_KEY = 'tes_srs_v1';            // repaso espaciado: {id: {s: paso, d: cuándo toca}}
 const SRS_DAYS = [1, 3, 7];               // una fallada vuelve a los 1, 3 y 7 días
-const APP_VERSION = 'tes-test-v17';
+const APP_VERSION = 'tes-test-v22';
 const DONATE_URL = 'https://revolut.me/abraha6lvj';   // "Invítame a un café"       // igual que CACHE en sw.js: para avisar de versión nueva
 const MASTERY_KEY = 'tes_mastered_ids_v1';
 const STREAK_KEY = 'tes_qstreak_v1';   // preguntas acertadas una vez (a un acierto de quedar dominadas)
@@ -60,7 +60,9 @@ function subjectMastery(subjectId){
   const qs = questionsOf(subjectId);
   if(!qs.length) return 0;
   const m = new Set(loadMasteredIds());
-  return Math.round(qs.filter(q=>m.has(q.id)).length / qs.length * 100);
+  const half = safeGetJSON(STREAK_KEY, {}) || {};
+  const pts = qs.reduce((t,q)=>t + (m.has(q.id) ? 1 : half[q.id] ? 0.5 : 0), 0);
+  return Math.round(pts / qs.length * 100);
 }
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -659,8 +661,10 @@ function buildSubjectTest(subjectId, size){
   rememberTest(picked, scope);
   return makeTestShell('subject', subjectId, null, picked.map(shuffleQuestionOptions));
 }
+const ALL_LABEL = 'Todas las preguntas';
 function buildExamTest(subjectId, tema){
-  const picked = shuffle(dedupe(questionsOf(subjectId).filter(q=>q.exam === tema)));
+  const pool = tema === ALL_LABEL ? questionsOf(subjectId) : questionsOf(subjectId).filter(q=>q.exam === tema);
+  const picked = shuffle(dedupe(pool));
   return makeTestShell('exam', subjectId, tema, picked.map(shuffleQuestionOptions));
 }
 function buildReviewTest(ids, mode, subjectId){
@@ -693,6 +697,7 @@ function startExamTest(subjectId, temaIdx){
   if(tema === undefined) return;
   launch(buildExamTest(subjectId, tema), true);
 }
+function startAllTest(subjectId){ launch(buildExamTest(subjectId, ALL_LABEL), true); }
 function startExamTestByName(subjectId, tema){ launch(buildExamTest(subjectId, tema), true); }
 function startReviewTest(ids, mode, subjectId){
   if(!ids || !ids.length) return;
@@ -1129,6 +1134,11 @@ function renderSubject(id){
             <div class="epi-info"><b>${escapeHtml(t)}</b><span>${qs.filter(q=>q.exam===t).length} preguntas</span></div>
             <button class="btn-mini" data-action="startExamTest" data-args='["${id}", ${i}]'>Practicar</button>
           </div>`).join('')}
+        ${temas.length > 1 ? `
+          <div class="exam-practice-item">
+            <div class="epi-info"><b>${icon('book',15)} ${ALL_LABEL}</b><span>${dedupe(qs).length} preguntas de todos los temas, sin repetir</span></div>
+            <button class="btn-mini" data-action="startAllTest" data-args='["${id}"]'>Practicar</button>
+          </div>` : ''}
       </div>
 
       ${failedCount > 0 ? `
@@ -1520,6 +1530,7 @@ const ACTIONS = {
   repeatTest,
   reviewFailed,
   selectAnswer,
+  startAllTest,
   startExamTest,
   startFailedTest,
   startSubjectTest,

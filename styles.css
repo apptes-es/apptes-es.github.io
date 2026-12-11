@@ -1267,3 +1267,184 @@ footer.note{text-align:center; font-size:12px; color:var(--text-muted); padding:
 .coffee-text span{font-size:13px; line-height:1.35; color:var(--text-muted);}
 .coffee-go{flex-shrink:0; font-size:13px; font-weight:800; padding:7px 11px; border-radius:10px; background:var(--navy); color:#fff;}
 .coffee-card.compact{margin:12px 0;}
+
+/* ---------- NAVIDAD (1 dic – 6 ene) ---------- */
+/* Franja de la cabecera con los colores de la Navidad */
+[data-xmas] .topbar::after{
+  background:repeating-linear-gradient(90deg, #C62828 0 18px, #F5C518 18px 36px, #1E7A46 36px 54px);
+}
+/* Estrellita dorada sobre el logo */
+[data-xmas] .brand-logo{position:relative;}
+[data-xmas] .brand-logo::after{
+  content:""; position:absolute; top:-6px; right:-6px; width:16px; height:16px;
+  background:#F5C518;
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  filter:drop-shadow(0 0 3px rgba(255,214,90,.9));
+}
+.hero.xmas{
+  background:linear-gradient(170deg, #07122A 0%, #10264A 55%, #1C3A6B 100%);
+  padding-bottom:74px;
+}
+.hero.xmas .xmas-sky{
+  position:absolute; inset:0; pointer-events:none; opacity:.85;
+  background-image:
+    radial-gradient(1.2px 1.2px at 12% 18%, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 28% 8%, #fff 50%, transparent 52%),
+    radial-gradient(1.4px 1.4px at 46% 22%, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 63% 12%, #fff 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 88% 26%, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 93% 6%, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 37% 40%, #fff 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 81% 44%, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 6% 46%, #fff 50%, transparent 52%);
+}
+.hero.xmas .xmas-snow{
+  position:absolute; inset:-60px 0 0; pointer-events:none; opacity:.55;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff 50%, transparent 55%),
+    radial-gradient(1.5px 1.5px at 80px 70px, #fff 50%, transparent 55%),
+    radial-gradient(2.5px 2.5px at 140px 20px, #fff 50%, transparent 55%),
+    radial-gradient(1.5px 1.5px at 190px 90px, #fff 50%, transparent 55%);
+  background-size:220px 120px;
+  animation:xmasSnow 9s linear infinite;
+}
+@keyframes xmasSnow{ to{ transform:translateY(60px); background-position:30px 0; } }
+.hero.xmas h2 em{color:#FFD35C;}
+.hero.xmas .xmas-verse{
+  font-style:italic; color:#FFE9B0; font-size:14px; margin-top:12px;
+}
+.hero.xmas .xmas-verse span{font-style:normal; font-size:12px; color:#C9B98A; white-space:nowrap; margin-left:4px;}
+.hero.xmas p{color:#CFDDF0;}
+.hero.xmas .belen{position:absolute; left:0; right:0; bottom:-1px; width:100%; height:auto; pointer-events:none;}
+.hero.xmas .belen-star{animation:xmasTwinkle 3.2s ease-in-out infinite; transform-box:fill-box; transform-origin:center;}
+@keyframes xmasTwinkle{ 0%,100%{opacity:1} 50%{opacity:.7} }
+.xmas-off{
+  position:absolute; top:10px; right:10px; z-index:2;
+  width:28px; height:28px; border-radius:50%; border:none; cursor:pointer;
+  background:rgba(255,255,255,.1); color:rgba(255,255,255,.65);
+  display:flex; align-items:center; justify-content:center;
+}
+.xmas-off:active{transform:scale(.9);}
+.xmas-on{
+  position:relative; margin-top:12px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08);
+  color:#fff; border-radius:999px; padding:6px 12px; font:inherit; font-size:12.5px; cursor:pointer;
+}
+@media (prefers-reduced-motion: reduce){
+  .hero.xmas .xmas-snow, .hero.xmas .belen-star{animation:none;}
+}
+[data-theme="pink"] .hero.xmas::before{display:none;}
+
+/* Nieve cayendo y acumulándose en las preguntas (solo en Navidad) */
+#snowfall{position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:20; display:none;}
+[data-xmas] .quiz .q-card, [data-xmas] .quiz .option{position:relative;}
+.snow-cap{
+  position:absolute; pointer-events:none; z-index:1;
+  fill:#fff; filter:drop-shadow(0 1px 1.2px rgba(50,80,120,.35));
+  transition:height 1s linear, top 1s linear;
+}
+.snow-cap.big{left:6px; width:calc(100% - 12px); height:calc(var(--snow,0) * 26px); top:calc(-4px - var(--snow,0) * 20px);}
+.snow-cap.small{left:5px; width:calc(100% - 10px); height:calc(var(--snow,0) * 16px); top:calc(-1.5px - var(--snow,0) * 12px);}
+
+/* Navidad distinta para cada tema */
+.hero.xmas .belen-ink{fill:var(--belen-ink,#07101F); color:var(--belen-ink,#07101F);}
+.hero.xmas .belen-hill{fill:var(--belen-hill,#0C1C36); opacity:.85;}
+/* Claro: atardecer azul y dorado */
+html:not([data-theme]) .hero.xmas{
+  --belen-ink:#14213D; --belen-hill:#3A4E7C;
+  background:linear-gradient(180deg, #1A3262 0%, #34548C 42%, #8C7AA0 68%, #E8A562 88%, #F6C67C 100%);
+}
+html:not([data-theme]) .hero.xmas .xmas-sky{opacity:.45; -webkit-mask-image:linear-gradient(#000 30%, transparent 60%); mask-image:linear-gradient(#000 30%, transparent 60%);}
+html:not([data-theme]) .hero.xmas h2, html:not([data-theme]) .hero.xmas p{text-shadow:0 1px 3px rgba(10,20,45,.45);}
+html:not([data-theme]) .hero.xmas p{color:#F2F6FC;}
+html:not([data-theme]) .hero.xmas .xmas-verse{color:#FFF1C9;}
+html:not([data-theme]) .hero.xmas .xmas-verse span{color:#F3E2B5;}
+/* Rosa: cielo malva y rosado */
+[data-theme="pink"] .hero.xmas{
+  --belen-ink:#24102F; --belen-hill:#5E2D69;
+  background:linear-gradient(170deg, #2C163E 0%, #57295F 50%, #9E4A85 82%, #D97BA9 100%);
+}
+[data-theme="pink"] .hero.xmas h2 em{color:#FFD35C;}
+[data-theme="pink"] .hero.xmas .xmas-verse{color:#FFE3F0;}
+[data-theme="pink"] .hero.xmas .xmas-verse span{color:#F2BBD6;}
+[data-theme="pink"] .hero.xmas p{color:#F7DDEA;}
+[data-theme="pink"][data-xmas] .topbar::after{
+  background:repeating-linear-gradient(90deg, #F27DB6 0 18px, #F5C518 18px 36px, #2FA35B 36px 54px);
+}
+[data-theme="pink"] .hero.xmas .xmas-snow{filter:sepia(.3) hue-rotate(290deg) saturate(2);}
+[data-theme="pink"] .snow-cap{fill:#FFF0F7; filter:drop-shadow(0 1px 1.2px rgba(150,50,100,.35));}
+
+/* Al terminar el test: la tarjeta se sacude y la nieve se cae */
+.q-card.snow-shake{animation:snowShake .55s ease-in-out;}
+@keyframes snowShake{
+  0%,100%{transform:translateX(0) rotate(0)}
+  15%{transform:translateX(-9px) rotate(-1.4deg)}
+  30%{transform:translateX(8px) rotate(1.2deg)}
+  45%{transform:translateX(-7px) rotate(-1deg)}
+  60%{transform:translateX(5px) rotate(.7deg)}
+  75%{transform:translateX(-3px) rotate(-.4deg)}
+}
+.snow-shaking .snow-cap{animation:snowDrop .8s cubic-bezier(.5,0,.9,.6) .3s forwards; transition:none;}
+.snow-shaking .option .snow-cap{animation-delay:.38s;}
+@keyframes snowDrop{ to{ transform:translateY(140px) rotate(4deg); opacity:0; } }
+.snow-bit{
+  position:fixed; z-index:30; pointer-events:none; border-radius:50%;
+  background:#fff; box-shadow:0 0 2px rgba(50,80,120,.4); opacity:0;
+  animation:snowBit 1s cubic-bezier(.3,.1,.8,1) forwards;
+}
+[data-theme="pink"] .snow-bit{background:#FFF0F7;}
+@keyframes snowBit{
+  0%{opacity:1; transform:translate(0,0)}
+  100%{opacity:0; transform:translate(var(--dx), 160px)}
+}
+
+/* --- Camino a Belén (1–18 dic) --- */
+.camino-belen{background:var(--card-bg); border:1px solid var(--border); border-left:5px solid #E8B83A; border-radius:14px; padding:12px 14px; margin:10px 0 6px;}
+.cb-head{display:flex; justify-content:space-between; align-items:center;}
+.cb-head .ne-eyebrow{color:#B8860B;}
+.cb-head b{font-family:var(--font-head); font-size:17px; color:var(--text);}
+.camino-belen p{font-size:12.5px; color:var(--text-muted); margin:4px 0 8px; line-height:1.35;}
+.cb-grid{display:grid; grid-template-columns:repeat(9, 1fr); gap:5px;}
+.cb-cell{aspect-ratio:1; border-radius:8px; border:1.5px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--text-muted); background:var(--bg);}
+.cb-cell svg{vertical-align:0 !important;}
+.cb-cell.done{background:#FFF3C4; border-color:#E8B83A; color:#B8860B;}
+.cb-cell.done svg{fill:#F5C518;}
+.cb-cell.today{border-color:var(--primary); border-width:2px; color:var(--text);}
+.cb-cell.missed{opacity:.45;}
+.camino-belen .cb-msg{margin:8px 0 0; color:var(--text); font-weight:600;}
+[data-theme="dark"] .cb-cell.done{background:#3A2F0C; color:#F2D675;}
+[data-theme="pink"] .cb-cell.done{background:#FFF0C9;}
+/* --- Las 12 uvas --- */
+.uvas-card{display:flex; align-items:center; gap:12px; background:var(--card-bg); border:1px solid var(--border); border-left:5px solid #7CB342; border-radius:14px; padding:12px 14px; margin:10px 0 6px;}
+.uvas-icon{flex-shrink:0; width:40px; height:40px; border-radius:50%; background:#EEF6E2; display:flex; align-items:center; justify-content:center;}
+[data-theme="dark"] .uvas-icon{background:#1F3316;}
+.quiz.uvas .nav-buttons, .quiz.uvas .dotnav{display:none;}
+.uvas-bar{margin:2px 0 12px;}
+.uvas-bar > span{display:block; font-size:12.5px; font-weight:700; color:var(--text-muted); margin-bottom:5px;}
+.uvas-track{height:8px; border-radius:99px; background:var(--tap-bg); overflow:hidden;}
+.uvas-fill{height:100%; width:100%; background:linear-gradient(90deg,#7CB342,#F5C518,#E0312B); transform-origin:left; animation:uvasRun linear forwards;}
+.uvas-fill.stop{animation-play-state:paused;}
+@keyframes uvasRun{ from{transform:scaleX(1)} to{transform:scaleX(0)} }
+.uvas-result{display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:12px; margin-bottom:10px; background:#EEF6E2; color:#3B5E17; font-size:14px;}
+[data-theme="dark"] .uvas-result{background:#1F3316; color:#B9E08A;}
+/* --- El Gordo --- */
+.gordo-banner{display:flex; align-items:center; gap:10px; margin-top:10px; padding:11px 13px; border-radius:12px; font-size:13.5px; line-height:1.35;
+  background:linear-gradient(135deg,#FFF3C4,#FFE08A); color:#6B4E00; border:1px solid #E8B83A; animation:popIn .4s ease both;}
+.gordo-banner svg{flex-shrink:0;}
+[data-theme="dark"] .gordo-banner{background:linear-gradient(135deg,#3A2F0C,#5A4510); color:#FFE08A;}
+/* --- Regalo o carbón --- */
+.xmas-gift{margin-bottom:12px;}
+.gift-box{width:100%; display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:14px; cursor:pointer; font:inherit; text-align:left;
+  background:var(--card-bg); color:var(--text); border:1.5px dashed #C62828; font-size:14px; font-weight:600;}
+.gift-box svg{flex-shrink:0; animation:giftWiggle 1.6s ease-in-out infinite;}
+@keyframes giftWiggle{ 0%,70%,100%{transform:rotate(0)} 76%{transform:rotate(-8deg)} 84%{transform:rotate(7deg)} 92%{transform:rotate(-4deg)} }
+.gift-open{display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:14px; animation:popIn .4s ease both;}
+.gift-open > div{display:flex; flex-direction:column; gap:2px; font-size:13.5px; line-height:1.35;}
+.gift-open b{font-size:15.5px;}
+.gift-open.ok{background:#FDECEC; color:#8E1B1B; border:1px solid #F2B8B5;}
+.gift-open.coal{background:var(--tap-bg); color:var(--text); border:1px solid var(--border);}
+[data-theme="dark"] .gift-open.ok{background:#3A1A18; color:#F4A89F; border-color:#5A2622;}
+/* --- Casilla del día abierta --- */
+.casilla-banner{display:flex; align-items:center; gap:8px; padding:11px 14px; border-radius:12px; margin-bottom:10px; background:#FFF3C4; color:#7A5A00; font-size:14px;}
+.casilla-banner svg{flex-shrink:0;}
+[data-theme="dark"] .casilla-banner{background:#3A2F0C; color:#F2D675;}
+@media (prefers-reduced-motion: reduce){ .gift-box svg, .uvas-fill{animation:none;} }

@@ -16,7 +16,7 @@ const THEME_KEY = 'tes_theme_v1';
 const FAILED_KEY = 'tes_failed_ids_v1';
 const SRS_KEY = 'tes_srs_v1';            // repaso espaciado: {id: {s: paso, d: cuándo toca}}
 const SRS_DAYS = [1, 3, 7];               // una fallada vuelve a los 1, 3 y 7 días
-const APP_VERSION = 'tes-test-v22';
+const APP_VERSION = 'tes-test-v23';
 const DONATE_URL = 'https://revolut.me/abraha6lvj';   // "Invítame a un café"       // igual que CACHE en sw.js: para avisar de versión nueva
 const MASTERY_KEY = 'tes_mastered_ids_v1';
 const STREAK_KEY = 'tes_qstreak_v1';   // preguntas acertadas una vez (a un acierto de quedar dominadas)
@@ -153,7 +153,24 @@ function mascotSVG(state, size){
     <circle cx="24" cy="27" r="4.2" fill="#fff" stroke="${navy}" stroke-width="1"/>
     <path d="M24 24.4V29.6M21.4 27H26.6" stroke="#E0312B" stroke-width="1.9" stroke-linecap="round"/>
     ${eyes}${mouth}${extra}
+    ${xmasOn() ? (xmasPhase() === 'reyes' ? xmasCrownSVG() : xmasHatSVG()) : ''}
   </svg>`;
+}
+// Gorro navideño de la mascota (solo en Navidad)
+function xmasHatSVG(){
+  return `<g class="xmas-hat">
+    <path d="M10 11.5C12 4 19 0.5 27 1.5C33 2.3 37.5 5 40.5 9.5L38 11.5Z" fill="#C62828"/>
+    <path d="M27 1.5C33 2.3 37.5 5 40.5 9.5" fill="none" stroke="#8E1B1B" stroke-width=".8" opacity=".5"/>
+    <rect x="7" y="9.5" width="34" height="5.2" rx="2.6" fill="#fff" stroke="#10233D" stroke-width="1"/>
+    <circle cx="41.5" cy="10" r="3.1" fill="#fff" stroke="#10233D" stroke-width="1"/>
+  </g>`;
+}
+// Corona dorada de la mascota el día de Reyes
+function xmasCrownSVG(){
+  return `<g class="xmas-crown">
+    <path d="M11 13.5L9 3.5L16.5 8.5L24 1.5L31.5 8.5L39 3.5L37 13.5Z" fill="#F5C518" stroke="#10233D" stroke-width="1" stroke-linejoin="round"/>
+    <circle cx="24" cy="9" r="1.7" fill="#E0312B"/><circle cx="16.5" cy="10.5" r="1.3" fill="#2F8CFF"/><circle cx="31.5" cy="10.5" r="1.3" fill="#2FA35B"/>
+  </g>`;
 }
 function starOfLifeSVG(size){
   size = size || 26;
@@ -209,7 +226,7 @@ function icon(name, size){
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true">${d}</svg>`;
 }
 function confettiHtml(count){
-  const colors = ['#F5C518','#2FA35B','#2F8CFF','#E0312B','#FFFFFF'];
+  const colors = xmasOn() ? ['#C62828','#F5C518','#1E7A46','#FFFFFF','#E8B83A'] : ['#F5C518','#2FA35B','#2F8CFF','#E0312B','#FFFFFF'];
   let out = '<div class="confetti-wrap">';
   for(let i=0;i<count;i++){
     const left = Math.round(Math.random()*100);
@@ -252,6 +269,393 @@ function toggleTheme(){
   const next = THEMES[(THEMES.indexOf(t) + 1) % THEMES.length];
   setTheme(next);
   if(next === 'pink' && typeof burstConfetti === 'function') burstConfetti(70);
+}
+
+
+/* ---------------- NAVIDAD (del 1 de diciembre al 6 de enero) ---------------- */
+// Se activa sola en esas fechas; cada uno puede quitar los adornos desde la portada.
+const XMAS_OFF_KEY = 'tes_xmas_off_v1';
+const XMAS_TEXTS = {
+  adviento:   { h:'Ya llega la <em>Navidad</em>', v:'«Preparad el camino del Señor»', r:'Mc 1,3' },
+  nochebuena: { h:'¡Feliz <em>Nochebuena</em>!', v:'«Hoy os ha nacido un Salvador»', r:'Lc 2,11' },
+  navidad:    { h:'¡Feliz <em>Navidad</em>!', v:'«Y el Verbo se hizo carne y habitó entre nosotros»', r:'Jn 1,14' },
+  anonuevo:   { h:'¡Feliz <em>Año Nuevo</em>!', v:'«Gloria a Dios en el cielo y en la tierra paz a los hombres»', r:'Lc 2,14' },
+  reyes:      { h:'¡Felices <em>Reyes</em>!', v:'«Hemos visto su estrella y venimos a adorarle»', r:'Mt 2,2' }
+};
+function xmasPhase(d){
+  d = d || new Date();
+  const m = d.getMonth(), day = d.getDate();
+  if(m === 11) return day < 24 ? 'adviento' : day === 24 ? 'nochebuena' : 'navidad';
+  if(m === 0 && day <= 6) return day >= 5 ? 'reyes' : 'anonuevo';
+  return null;
+}
+function xmasOn(){
+  try{ return !!xmasPhase() && Store.getRaw(XMAS_OFF_KEY) !== '1'; }catch(e){ return false; }
+}
+function applyXmas(){ document.documentElement.toggleAttribute('data-xmas', xmasOn()); }
+function toggleXmas(){
+  if(!xmasPhase()) return;
+  Store.setRaw(XMAS_OFF_KEY, xmasOn() ? '1' : '0');
+  applyXmas();
+  renderHome();
+}
+// Belén en silueta: portal con la Sagrada Familia, la estrella y los Reyes Magos de camino
+function belenSVG(stage){
+  stage = stage || 0;
+  // Los Reyes avanzan hacia el portal: llegan con 6 días de estudio
+  const kp = Math.min(1, stage / XMAS_KINGS_DAYS), kx = Math.round(kp * 168);
+  const king = (x, crown) => `<g transform="translate(${x} 0)">
+      <path d="M-4.2 71L-2.4 58.5Q0 55.8 2.4 58.5L4.6 71Z"/>
+      <circle cx="0" cy="55" r="2.6"/>
+      <path d="M-2.4 53L-2.4 50.2L-1.2 51.6L0 49.6L1.2 51.6L2.4 50.2L2.4 53Z" fill="#E8B83A"/>
+      ${crown ? `<rect x="3.2" y="61" width="3.2" height="2.6" rx=".6" fill="#E8B83A"/>` : `<path d="M3 59L7 63" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>`}
+    </g>`;
+  return `<svg class="belen" viewBox="0 0 400 84" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <defs>
+      <radialGradient id="belenGlow" cx="50%" cy="60%" r="50%">
+        <stop offset="0" stop-color="#FFD978" stop-opacity=".95"/>
+        <stop offset=".45" stop-color="#FFB547" stop-opacity=".45"/>
+        <stop offset="1" stop-color="#FFB547" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="starTail" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFE8A3" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#FFE8A3" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path class="belen-hill" d="M0 60Q55 46 120 56T245 50T400 48V84H0Z"/>
+    <ellipse cx="300" cy="60" rx="62" ry="30" fill="url(#belenGlow)"/>
+    <path d="M296.6 13L299.5 33L302.4 13Z" fill="url(#starTail)"/>
+    <g class="belen-star" transform="translate(299.5 9)">
+      <path d="M0-8.5L1.6-1.6L8.5 0L1.6 1.6L0 8.5L-1.6 1.6L-8.5 0L-1.6-1.6Z" fill="#FFE08A"/>
+      <path d="M0-4.5L.8-.8L4.5 0L.8.8L0 4.5L-.8.8L-4.5 0L-.8-.8Z" fill="#fff" transform="rotate(45)"/>
+    </g>
+    <g class="belen-ink">
+      <path d="M0 74Q90 64 190 70T400 68V84H0Z"/>
+      <!-- palmera -->
+      <g transform="translate(-48 0)">
+      <path d="M201 72Q199 58 205 44L207 44.6Q202 58 204 72Z"/>
+      <path d="M206 44Q196 38 186 43Q196 40 205.5 45.5Z"/>
+      <path d="M206 44Q215 36 226 40Q215 39 206.8 45.6Z"/>
+      <path d="M206 44Q201 33 191 33Q201 36 205.3 45Z"/>
+      <path d="M206 44Q213 32 222 31Q212 36 206.6 45.2Z"/>
+      <path d="M206 44Q205 49 199 54Q204 48 206.3 44.4Z"/>
+      </g>
+      ${stage >= 1 ? `<!-- buey y mula, tumbados mirando al pesebre -->
+      <ellipse cx="353" cy="68.8" rx="8.5" ry="3.8"/>
+      <ellipse cx="343.6" cy="65.6" rx="3.4" ry="2.5"/>
+      <path d="M342.4 63.6Q340.6 60.6 338.4 61.4M345 63.4Q346.6 60.4 349 61" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      <ellipse cx="372" cy="69.4" rx="7.5" ry="3.4"/>
+      <path d="M367.5 68.5Q365 63.5 363.2 60.8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+      <ellipse cx="362.2" cy="60.6" rx="3" ry="1.9" transform="rotate(-20 362.2 60.6)"/>
+      <path d="M363.2 59.2L362.4 54.8M364.8 59.6L365.6 55.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>` : ''}
+      ${stage >= 2 ? `<!-- pastor con su cayado, en el monte del fondo -->
+      <g transform="translate(-28 -10) scale(1)" opacity=".8">
+      <path d="M128 70L130 56Q133 52 136 56L138 70Z"/>
+      <circle cx="133" cy="52.4" r="2.7"/>
+      <path d="M140 70V49Q140 46 142.5 46.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </g>` : ''}
+      ${stage >= 3 ? `<!-- ovejas -->
+      <g transform="translate(-28 -10)" opacity=".8">
+      <g transform="translate(112 1)"><ellipse cx="0" cy="68" rx="5" ry="3.2"/><circle cx="5" cy="66.5" r="1.8"/><path d="M-2.5 70.5V73M2.5 70.5V73" stroke="currentColor" stroke-width="1"/></g>
+      <g transform="translate(150 0)"><ellipse cx="0" cy="68" rx="4.4" ry="2.9"/><circle cx="4.4" cy="66.7" r="1.6"/><path d="M-2 70.5V73M2 70.5V73" stroke="currentColor" stroke-width="1"/></g>
+      <g transform="translate(161 2)"><ellipse cx="0" cy="68" rx="4" ry="2.6"/><circle cx="4" cy="66.8" r="1.5"/></g>
+      </g>` : ''}
+      <!-- portal -->
+      <path d="M255 45.5L300 27L345 45.5L341.5 48.5L300 32.5L258.5 48.5Z"/>
+      <rect x="262" y="46" width="4" height="26"/>
+      <rect x="334" y="46" width="4" height="26"/>
+      <!-- José con su vara -->
+      <path d="M313 72L315.5 55Q318.8 50.5 322 55L324.5 72Z"/>
+      <circle cx="318.7" cy="50.6" r="3.2"/>
+      <path d="M327 44V72" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      <!-- María arrodillada -->
+      <path d="M277 72Q276.5 62 281 57.5Q284.5 52.8 288.5 56Q291.5 60 293 66L291 72Z"/>
+      <circle cx="285" cy="54" r="3"/>
+      <!-- pesebre -->
+      <path d="M293.5 64.5H306.5L304.6 69H295.4Z"/>
+      <path d="M296 68.5L294 72M304 68.5L306 72" stroke="currentColor" stroke-width="1.2"/>
+      <!-- Reyes Magos de camino -->
+      <g transform="translate(${kx} ${-Math.round(kp*1)})">${king(38, true)}${king(56, false)}${king(74, true)}</g>
+    </g>
+    ${stage >= 4 ? `<!-- ángel -->
+    <g class="belen-angel" fill="#FFE9A8" transform="translate(268 18)">
+      <path d="M0 -2Q-9 -9 -12 -1Q-6 -2 -1 2Z" opacity=".85"/><path d="M0 -2Q9 -9 12 -1Q6 -2 1 2Z" opacity=".85"/>
+      <path d="M-3 10L-1.4 0.5Q0 -1 1.4 0.5L3 10Z"/><circle cx="0" cy="-3.2" r="2.2"/>
+      <circle cx="0" cy="-3.2" r="3.6" fill="none" stroke="#FFE9A8" stroke-width=".6"/>
+    </g>` : ''}
+    ${stage >= 5 ? `<!-- río -->
+    <path d="M0 79Q40 75 80 78T170 77T240 80" fill="none" stroke="#7FB2E5" stroke-width="2" opacity=".55" stroke-linecap="round"/>` : ''}
+    <ellipse cx="300" cy="63.2" rx="4.6" ry="1.9" fill="#FFE9A8"/>
+    <circle cx="300" cy="61.5" r="3.6" fill="none" stroke="#FFE9A8" stroke-width=".7" opacity=".7"/>
+  </svg>`;
+}
+function xmasHeroHtml(){
+  const t = XMAS_TEXTS[xmasPhase()] || XMAS_TEXTS.navidad;
+  return `<div class="hero xmas">
+    <div class="xmas-sky" aria-hidden="true"></div>
+    <div class="xmas-snow" aria-hidden="true"></div>
+    <button type="button" class="xmas-off" data-action="toggleXmas" aria-label="Quitar los adornos de Navidad" title="Quitar adornos">${icon('cross',14)}</button>
+    <div class="hero-top">
+      <div class="hero-mascot mascot-idle">${mascotSVG('happy', 76)}</div>
+      <div>
+        <h2>${t.h}</h2>
+      </div>
+    </div>
+    <p class="xmas-verse">${t.v} <span>${t.r}</span></p>
+    <p>${QUESTIONS.length} preguntas de ${SUBJECTS.length} asignaturas. Entrena por temas o con simulacros de examen.</p>
+    ${belenSVG(xmasStudyDays().length)}
+  </div>`;
+}
+
+
+/* ---- Nieve en las preguntas: cae y se va acumulando en los bordes cuanto más tiempo pasas en la misma pregunta ---- */
+let snowQ = null;          // { test, index, start }: pregunta en la que se está acumulando
+let snowTick = null, snowRaf = null;
+function snowCapSVG(seed, cls){
+  // borde de nieve con bultos irregulares (aleatorio pero fijo para cada elemento)
+  let r = seed * 9301 + 49297;
+  const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  let d = 'M0 40 L0 ' + (22 + rnd()*10).toFixed(1);
+  for(let x = 0; x < 200; ){
+    const w = 14 + rnd()*22, top = 4 + rnd()*16;
+    d += ` Q${(x + w/2).toFixed(1)} ${top.toFixed(1)} ${Math.min(200, x + w).toFixed(1)} ${(18 + rnd()*12).toFixed(1)}`;
+    x += w;
+  }
+  d += ' L200 40Z';
+  return `<svg class="snow-cap ${cls||''}" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+function xmasQuizSnow(){
+  const quiz = document.querySelector('.quiz');
+  if(!quiz || !xmasOn()){ stopQuizSnow(); return; }
+  if(!snowQ || snowQ.test !== currentTest || snowQ.index !== currentIndex) snowQ = { test: currentTest, index: currentIndex, start: Date.now() };
+  // copos acumulados en el borde de la tarjeta y de cada opción
+  const card = quiz.querySelector('.q-card');
+  if(card) card.insertAdjacentHTML('afterbegin', snowCapSVG(currentIndex + 7, 'big'));
+  quiz.querySelectorAll('.option').forEach((o,i)=>o.insertAdjacentHTML('afterbegin', snowCapSVG(currentIndex*5 + i + 3, 'small')));
+  updateQuizSnow();
+  if(!snowTick) snowTick = setInterval(updateQuizSnow, 1000);
+  startSnowfall();
+}
+function updateQuizSnow(){
+  const quiz = document.querySelector('.quiz');
+  if(!quiz || !snowQ){ stopQuizSnow(); return; }
+  // empieza a cuajar a los 3 s y crece hasta el máximo a los 2 minutos
+  const t = Math.max(0, (Date.now() - snowQ.start)/1000 - 3);
+  quiz.style.setProperty('--snow', Math.min(1, Math.sqrt(t/120)).toFixed(3));
+}
+function startSnowfall(){
+  if(prefersReducedMotion() || snowRaf) return;
+  let cv = document.getElementById('snowfall');
+  if(!cv){
+    cv = document.createElement('canvas');
+    cv.id = 'snowfall'; cv.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(cv);
+  }
+  const ctx = cv.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  let W = 0, H = 0;
+  const flakes = Array.from({length: 38}, ()=>({ x: Math.random(), y: Math.random(), r: 1 + Math.random()*2.2, v: .25 + Math.random()*.55, w: Math.random()*6.28 }));
+  const flakeColor = currentTheme() === 'pink' ? 'rgba(255,228,242,.95)' : 'rgba(255,255,255,.9)';
+  let last = performance.now();
+  const frame = now => {
+    if(!document.querySelector('.quiz') || !xmasOn()){ stopQuizSnow(); return; }
+    const dt = Math.min(50, now - last); last = now;
+    if(W !== innerWidth || H !== innerHeight){ W = innerWidth; H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = flakeColor;
+    ctx.shadowColor = 'rgba(60,90,130,.45)'; ctx.shadowBlur = 2;
+    for(const f of flakes){
+      f.y += f.v * dt / 1000 * 60 / H * 1.2;
+      f.w += dt / 1000;
+      if(f.y > 1.02){ f.y = -0.02; f.x = Math.random(); }
+      const x = (f.x * W + Math.sin(f.w) * 12 + W) % W;
+      ctx.beginPath(); ctx.arc(x, f.y*H, f.r, 0, 6.283); ctx.fill();
+    }
+    snowRaf = requestAnimationFrame(frame);
+  };
+  cv.style.display = 'block';
+  snowRaf = requestAnimationFrame(frame);
+}
+// Sacude la tarjeta y tira la nieve; devuelve true si hay animación (y llama a done al terminar)
+let snowShaking = false, snowShaken = false;
+function shakeOffSnow(done){
+  if(snowShaken){ snowShaken = false; return false; }
+  if(snowShaking) return true;
+  const quiz = document.querySelector('.quiz');
+  const card = quiz && quiz.querySelector('.q-card');
+  const amount = quiz ? parseFloat(quiz.style.getPropertyValue('--snow')) || 0 : 0;
+  if(!xmasOn() || !card || amount < 0.05 || prefersReducedMotion()) return false;
+  snowShaking = true;
+  stopQuizSnow();
+  quiz.classList.add('snow-shaking');
+  card.classList.add('snow-shake');
+  // copos sueltos que salen despedidos de los montones
+  quiz.querySelectorAll('.snow-cap').forEach(cap=>{
+    const r = cap.getBoundingClientRect();
+    const n = cap.classList.contains('big') ? 14 : 6;
+    for(let i=0;i<n;i++){
+      const f = document.createElement('i');
+      f.className = 'snow-bit';
+      const size = 3 + Math.random()*5;
+      f.style.cssText = `left:${r.left + Math.random()*r.width}px; top:${r.top + Math.random()*r.height}px; width:${size}px; height:${size}px;
+        --dx:${(Math.random()*80-40).toFixed(0)}px; animation-delay:${(.25 + Math.random()*.3).toFixed(2)}s;`;
+      document.body.appendChild(f);
+      setTimeout(()=>f.remove(), 1700);
+    }
+  });
+  setTimeout(()=>{ snowShaking = false; snowShaken = true; done(); }, 1250);
+  return true;
+}
+function stopQuizSnow(){
+  if(snowTick){ clearInterval(snowTick); snowTick = null; }
+  if(snowRaf){ cancelAnimationFrame(snowRaf); snowRaf = null; }
+  const cv = document.getElementById('snowfall');
+  if(cv) cv.style.display = 'none';
+}
+
+
+/* ---- Temporada de Navidad: exámenes hasta el 18 de diciembre ---- */
+const XMAS_STUDY_LAST = 18;   // último día de exámenes: el camino a Belén se cierra ese día
+const XMAS_KINGS_DAYS = 6;   // días de estudio que necesitan los Reyes para llegar al portal
+function xmasSeasonYear(){ const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }
+function xmasDayKey(day){ return xmasSeasonYear() + '-12-' + String(day).padStart(2,'0'); }
+// Días de diciembre (del 1 al 18) en los que se ha hecho al menos un test
+function xmasStudyDays(){
+  try{
+    const days = loadStats().days || {};
+    const out = [];
+    for(let d = 1; d <= XMAS_STUDY_LAST; d++){ const k = days[xmasDayKey(d)]; if(k && k.t > 0) out.push(d); }
+    return out;
+  }catch(e){ return []; }
+}
+function xmasInStudyPeriod(){ const d = new Date(); return d.getMonth() === 11 && d.getDate() <= XMAS_STUDY_LAST; }
+// Lo que aparece en el belén al llegar a cada número de días
+const BELEN_STEPS = [[1,'el buey y la mula','Llegan al belén el buey y la mula.'],[2,'un pastor','Llega al belén un pastor.'],[3,'las ovejas','Llegan las ovejas del pastor.'],[4,'el ángel','Aparece el ángel sobre el portal.'],[5,'el río','Ya corre el río del belén.'],[6,'los Reyes llegan al portal','¡Los Reyes llegan al portal!']];
+function belenNextStep(n){ return BELEN_STEPS.find(s=>s[0] > n) || null; }
+function caminoBelenHtml(){
+  if(!xmasOn()) return '';
+  const studied = xmasStudyDays(), set = new Set(studied), n = studied.length;
+  const now = new Date(), inPeriod = xmasInStudyPeriod(), today = inPeriod ? now.getDate() : 0;
+  if(!inPeriod && !n) return '';
+  const next = belenNextStep(n);
+  const cells = Array.from({length: XMAS_STUDY_LAST}, (_,i)=>{
+    const d = i + 1, done = set.has(d), isToday = d === today, past = inPeriod ? d < today : true;
+    return `<div class="cb-cell ${done?'done':''} ${isToday?'today':''} ${!done && past?'missed':''}" title="${d} de diciembre">${done ? icon('star',13) : d}</div>`;
+  }).join('');
+  const msg = !inPeriod
+    ? `Estudiaste ${n} de ${XMAS_STUDY_LAST} días antes de los exámenes${n >= XMAS_KINGS_DAYS ? ' y los Reyes llegaron al portal' : ''}.`
+    : set.has(today)
+      ? (next ? `Hoy ya está. Con ${next[0]} ${next[0] === 1 ? 'día' : 'días'}: ${next[1]}.` : '¡Belén completo! Los Reyes ya están en el portal.')
+      : `Haz un test hoy para abrir la casilla del ${today}.${next ? ' Con ' + next[0] + (next[0] === 1 ? ' día: ' : ' días: ') + next[1] + '.' : ''}`;
+  return `<div class="camino-belen">
+    <div class="cb-head"><span class="ne-eyebrow">${icon('star',12)} Camino a Belén</span><b>${n}/${XMAS_STUDY_LAST} días</b></div>
+    <p>Cada día que estudies hasta el último examen (18 de diciembre) aparece una figura nueva en el belén y los Reyes se acercan al portal: llegan con 6 días. Cuentan también los días que ya estudiaste desde el 1.</p>
+    <div class="cb-grid">${cells}</div>
+    <p class="cb-msg">${msg}</p>
+  </div>`;
+}
+
+/* ---- Las 12 uvas: 12 preguntas, una por campanada, 7 segundos cada una ---- */
+const UVAS_SECONDS = 7;
+let uvasTimer = null;
+function uvasCardHtml(){
+  if(!xmasOn()) return '';
+  return `<div class="uvas-card">
+    <div class="uvas-icon" aria-hidden="true">${uvasSVG(30)}</div>
+    <div class="srs-body"><span class="ne-eyebrow">Las 12 uvas</span><b>12 preguntas, ${UVAS_SECONDS} segundos por campanada</b></div>
+    <button class="btn-mini" data-action="startUvas">Jugar</button>
+  </div>`;
+}
+function uvasSVG(size){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 3.5Q13 1.5 15.5 2" fill="none" stroke="#5B7A2E" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M12.5 3.5Q16 3 17 5.5Q14.5 6 12.5 3.5Z" fill="#6FA33A"/>
+    ${[[9,7],[15,7],[12,7.5],[7.5,11.5],[12,12],[16.5,11.5],[9.8,16],[14.2,16],[12,20]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="#8BC34A" stroke="#4E7A22" stroke-width=".8"/>`).join('')}
+  </svg>`;
+}
+function startUvas(){
+  const pool = shuffle(dedupe(QUESTIONS.slice()));
+  const picked = pool.slice(0, 12).map(shuffleQuestionOptions);
+  if(picked.length < 12) return;
+  const t = makeTestShell('uvas', null, 'Las 12 uvas', picked);
+  t.uvasDeadline = [];
+  launch(t, false);
+}
+function uvasTick(){
+  clearTimeout(uvasTimer); uvasTimer = null;
+  if(!currentTest || currentTest.mode !== 'uvas' || !document.querySelector('.quiz.uvas')) return;
+  const answered = currentTest.answers[currentIndex] !== null;
+  if(!currentTest.uvasDeadline[currentIndex]) currentTest.uvasDeadline[currentIndex] = Date.now() + UVAS_SECONDS*1000;
+  const left = answered ? 1100 : Math.max(0, currentTest.uvasDeadline[currentIndex] - Date.now());
+  uvasTimer = setTimeout(()=>{
+    if(!currentTest || currentTest.mode !== 'uvas' || !document.querySelector('.quiz.uvas')) return;
+    if(currentIndex < currentTest.questions.length - 1){ currentIndex++; renderQuiz(); }
+    else finishTest('auto');
+  }, left);
+}
+function uvasBarHtml(){
+  if(!currentTest.uvasDeadline[currentIndex]) currentTest.uvasDeadline[currentIndex] = Date.now() + UVAS_SECONDS*1000;
+  const left = Math.max(0, currentTest.uvasDeadline[currentIndex] - Date.now());
+  const answered = currentTest.answers[currentIndex] !== null;
+  return `<div class="uvas-bar"><span>${icon('clock',13)} Campanada ${currentIndex+1} de 12</span>
+    <div class="uvas-track"><div class="uvas-fill ${answered?'stop':''}" style="animation-duration:${UVAS_SECONDS}s; animation-delay:-${((UVAS_SECONDS*1000 - left)/1000).toFixed(2)}s"></div></div></div>`;
+}
+
+/* ---- El Gordo: cada día (hasta el 22) hay una pregunta premiada por asignatura ---- */
+const GORDO_KEY = 'tes_gordo_v1';
+function gordoActive(){ const d = new Date(); return xmasOn() && d.getMonth() === 11 && d.getDate() <= 22; }
+function gordoIdFor(subjectId){
+  const qs = questionsOf(subjectId).map(q=>q.id).sort();
+  if(!qs.length) return null;
+  const seed = dayKey(Date.now()) + '|' + subjectId;
+  let h = 2166136261;
+  for(let i=0;i<seed.length;i++){ h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return qs[h % qs.length];
+}
+function isGordo(q){ return gordoActive() && q && gordoIdFor(q.subject) === q.id; }
+// Devuelve true solo la primera vez que se gana hoy en esa asignatura
+function claimGordo(q){
+  const won = safeGetJSON(GORDO_KEY, {}) || {};
+  const k = dayKey(Date.now()) + '|' + q.subject;
+  if(won[k]) return false;
+  won[k] = q.id;
+  safeSetJSON(GORDO_KEY, won);
+  return true;
+}
+function gordoHtml(q){
+  return `<div class="gordo-banner">${icon('award',18)} <span><b>¡Te ha tocado el Gordo!</b> Era la pregunta premiada de hoy en ${escapeHtml(getSubject(q.subject).short)}.</span></div>`;
+}
+
+/* ---- Regalo o carbón al terminar un test ---- */
+const XMAS_GIFTS = ['una guardia tranquila', 'un fonendo nuevo', 'turrón del blando y del duro', 'un aprobado con nota', 'un compañero que no ronca en la base', 'una ambulancia con la calefacción que funciona', 'café caliente en la guardia de Nochebuena', 'un paciente agradecido'];
+function xmasGiftHtml(pass){
+  if(!xmasOn()) return '';
+  return `<div class="xmas-gift" id="xmasGift">
+    <button type="button" class="gift-box" data-action="openXmasGift" data-args='[${pass ? 1 : 0}]' aria-label="Abrir el regalo de los Reyes">
+      ${giftSVG()}<span>Los Reyes te han dejado algo. Toca para abrirlo</span>
+    </button>
+  </div>`;
+}
+function giftSVG(){
+  return `<svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+    <rect x="7" y="20" width="34" height="23" rx="3" fill="#C62828"/><rect x="5" y="14" width="38" height="8" rx="2.5" fill="#E0312B"/>
+    <rect x="21" y="14" width="6" height="29" fill="#F5C518"/>
+    <path d="M24 14C19 6 11 8 14 12.5C16 15 21 14 24 14ZM24 14C29 6 37 8 34 12.5C32 15 27 14 24 14Z" fill="#F5C518" stroke="#C9A20E" stroke-width="1"/>
+  </svg>`;
+}
+function openXmasGift(pass){
+  const box = document.getElementById('xmasGift');
+  if(!box) return;
+  if(pass){
+    const g = XMAS_GIFTS[Math.floor(Math.random() * XMAS_GIFTS.length)];
+    box.innerHTML = `<div class="gift-open ok">${giftSVG()}<div><b>¡Regalo!</b><span>Los Reyes te traen ${g}. Este test lo has bordado.</span></div></div>`;
+    if(typeof burstConfetti === 'function') burstConfetti(90);
+    vibrate([20,40,20]);
+  } else {
+    box.innerHTML = `<div class="gift-open coal"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 34L12 22L22 16L34 18L41 28L37 38L22 41Z" fill="#2B2B30" stroke="#111" stroke-width="1.2"/><path d="M15 25L21 21L28 22M26 32L33 29" stroke="#55555E" stroke-width="1.4" stroke-linecap="round"/></svg><div><b>Carbón… del dulce</b><span>Esta vez toca carbón, pero los Reyes confían en ti: repasa las falladas y el próximo es regalo.</span></div></div>`;
+    vibrate(30);
+  }
 }
 
 /* ---------------- UTIL ---------------- */
@@ -581,6 +985,7 @@ function modeLabel(test){
   if(test.mode === 'unverified') return 'Preguntas no verificadas';
   if(test.mode === 'fav') return 'Favoritas' + (s ? ' · ' + s.short : '');
   if(test.mode === 'duel') return 'Duelo' + (s ? ' · ' + s.short : '');
+  if(test.mode === 'uvas') return 'Las 12 uvas';
   return 'Test';
 }
 function historyTag(h){
@@ -591,6 +996,7 @@ function historyTag(h){
   if(h.mode === 'review' || h.mode === 'failed') return 'Repaso' + (s ? ' · ' + s.short : '');
   if(h.mode === 'unverified') return 'Revisión';
   if(h.mode === 'fav') return 'Favoritas' + (s ? ' · ' + s.short : '');
+  if(h.mode === 'uvas') return 'Las 12 uvas';
   if(h.mode === 'duel') return 'Duelo' + (s ? ' · ' + s.short : '');
   return 'Test';
 }
@@ -721,6 +1127,7 @@ function repeatTest(){
   else if(t.mode === 'failed') startFailedTest(t.subject);
   else if(t.mode === 'srs') startSrsTest();
   else if(t.mode === 'fav') startFavTest(t.subject);
+  else if(t.mode === 'uvas') startUvas();
   else if(t.mode === 'duel') openDuels();
   else renderHome();
 }
@@ -1011,7 +1418,7 @@ function renderHome(){
     <div class="home">
       ${continueBannerHtml()}
       ${installBannerHtml()}
-      <div class="hero">
+      ${xmasOn() ? xmasHeroHtml() : `<div class="hero">
         ${ecgSVG()}
         <div class="hero-top">
           <div class="hero-mascot mascot-idle">${mascotSVG('happy', 76)}</div>
@@ -1020,7 +1427,8 @@ function renderHome(){
           </div>
         </div>
         <p>${QUESTIONS.length} preguntas de ${SUBJECTS.length} asignaturas. Entrena por temas o con simulacros de examen.</p>
-      </div>
+        ${xmasPhase() ? `<button type="button" class="xmas-on" data-action="toggleXmas">${icon('star',13)} Poner adornos de Navidad</button>` : ''}
+      </div>`}
 
       ${playerCardHtml()}
 
@@ -1032,6 +1440,8 @@ function renderHome(){
       </div>
 
       ${homeTab === 'asignaturas' ? `
+      ${caminoBelenHtml()}
+      ${uvasCardHtml()}
       ${srsCardHtml()}
       ${nextExamCardHtml()}
       ${weakPointHtml()}
@@ -1256,7 +1666,7 @@ function renderQuiz(){
   lastQuizIndex = currentIndex;
 
   document.getElementById('screen').innerHTML = `
-    <div class="quiz" style="--sc:${subj.color}">
+    <div class="quiz ${currentTest.mode === 'uvas' ? 'uvas' : ''}" style="--sc:${subj.color}">
       <div class="progress-wrap">
         <div class="progress-bar"><div class="progress-fill" style="width:${progressPct}%"></div></div>
         <div class="progress-text"><span>Pregunta ${currentIndex+1}/${total}${comboChip}</span><span>${answeredCount} respondidas${timerHtml}</span></div>
@@ -1268,6 +1678,7 @@ function renderQuiz(){
           <div class="q-head-right">${favBtnHtml(q.id)}<div class="mascot ${answered?'react':''}">${mascotSVG(mascotState, 46)}</div></div>
         </div>
         ${q.unverified ? '<div class="unverified-badge">'+icon('warning',12)+' Respuesta sin verificar oficialmente</div>' : ''}
+        ${currentTest.mode === 'uvas' ? uvasBarHtml() : ''}
         <div class="q-text">${escapeHtml(q.text)}</div>
         <div class="options">${optionsHtml}</div>
         ${feedbackHtml}
@@ -1284,6 +1695,14 @@ function renderQuiz(){
       <div class="dotnav">${dotsHtml}</div>
     </div>
   `;
+  if(xmasOn()) xmasQuizSnow();
+  if(currentTest.mode === 'uvas') uvasTick();
+  // El Gordo: si aciertas la pregunta premiada del día
+  if(answered && !isDuel && userAnswer === q.correct && isGordo(q)){
+    const fb = document.querySelector('.q-card .feedback');
+    if(fb) fb.insertAdjacentHTML('afterend', gordoHtml(q));
+    if(justAnswered && claimGordo(q)){ if(typeof burstConfetti === 'function') burstConfetti(160); vibrate([30,40,30,40,80]); }
+  }
   if(currentTest.timed) updateTimerDisplay();
   justAnswered = false;
   saveProgress();
@@ -1309,11 +1728,13 @@ function goToQuestion(i){ currentIndex = i; renderQuiz(); }
 
 /* ---------------- RENDER: RESULTADOS ---------------- */
 function finishTest(timeUp){
-  if(timeUp !== true){
+  if(timeUp !== true && timeUp !== 'auto'){
     const blanks = currentTest.answers.filter(a=>a === null).length;
     if(blanks && !confirm(`Te ${blanks === 1 ? 'queda 1 pregunta' : 'quedan ' + blanks + ' preguntas'} sin responder. ¿Terminar el test de todas formas?`)) return;
   }
   clearTimer();
+  // Navidad: antes de ver la nota se sacude la tarjeta y se cae la nieve acumulada
+  if(shakeOffSnow(()=>finishTest(timeUp === true ? true : 'auto'))) return;
   const total = currentTest.questions.length;
   let score = 0;
   const subjBreakdown = {};
@@ -1359,7 +1780,7 @@ function finishTest(timeUp){
   persistBadges();
   announceProgress();
 
-  renderResults(score, total, !!timeUp, isNewRecord, newlyUnlocked, xpInfo);
+  renderResults(score, total, timeUp === true, isNewRecord, newlyUnlocked, xpInfo);
   if(currentTest.mode === 'duel' && currentTest.duel) submitAndShowDuel(currentTest, score);
 }
 
@@ -1442,7 +1863,10 @@ function renderResults(score, total, timeUp, isNewRecord, newlyUnlocked, xpInfo)
       </div>
 
       ${duelHtml}
+      ${currentTest.mode === 'uvas' ? `<div class="uvas-result">${uvasSVG(26)} <span>${score === 12 ? '<b>¡Te has comido las 12 uvas!</b> Año de suerte asegurado.' : `Te has comido <b>${score} de 12 uvas</b>. ${score >= 9 ? '¡Casi!' : 'Hay que masticar más rápido.'}`}</span></div>` : ''}
+      ${xmasCasillaHtml(xpInfo)}
       ${xpHtml}
+      ${isDuel ? '' : xmasGiftHtml(pass)}
 
       ${total ? `<button class="btn-pdf" data-action="downloadResultPdf">${icon('download',18)} Descargar PDF corregido</button>` : ''}
 
@@ -1465,6 +1889,13 @@ function renderResults(score, total, timeUp, isNewRecord, newlyUnlocked, xpInfo)
     setTimeout(()=>burstConfetti(rankUp || grandMasterEntry ? 200 : 140), 250);
     if(rankUp) vibrate([30,40,30,40,60]);
   }
+}
+// Al hacer el primer test del día en el camino a Belén
+function xmasCasillaHtml(xpInfo){
+  if(!xmasOn() || !xmasInStudyPeriod() || !xpInfo || !xpInfo.firstToday) return '';
+  const n = xmasStudyDays().length;
+  const step = BELEN_STEPS.find(st=>st[0] === n);
+  return `<div class="casilla-banner pop">${icon('star',18)} <span><b>Casilla del ${new Date().getDate()} abierta.</b> ${step ? step[2] : 'Los Reyes dan un paso más hacia el portal.'}</span></div>`;
 }
 function animateScoreCount(target){
   const el = document.getElementById('scoreCount');
@@ -1531,6 +1962,9 @@ const ACTIONS = {
   reviewFailed,
   selectAnswer,
   startAllTest,
+  startUvas,
+  openXmasGift,
+  toggleXmas,
   startExamTest,
   startFailedTest,
   startSubjectTest,
@@ -1625,6 +2059,7 @@ function captureTabFromUrl(){
   if(p && p.currentTest && (!p.currentTest.questions || p.currentTest.questions.some(q=>!q.subject))) clearProgress();
   document.getElementById('brandLogo').innerHTML = starOfLifeSVG(28);
   applyThemeIcon();
+  applyXmas();
   Cloud.loadSession();
   captureDuelFromUrl();
   captureTabFromUrl();

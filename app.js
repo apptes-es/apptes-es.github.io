@@ -16,7 +16,7 @@ const THEME_KEY = 'tes_theme_v1';
 const FAILED_KEY = 'tes_failed_ids_v1';
 const SRS_KEY = 'tes_srs_v1';            // repaso espaciado: {id: {s: paso, d: cuándo toca}}
 const SRS_DAYS = [1, 3, 7];               // una fallada vuelve a los 1, 3 y 7 días
-const APP_VERSION = 'tes-test-v23';
+const APP_VERSION = 'tes-test-v24';
 const DONATE_URL = 'https://revolut.me/abraha6lvj';   // "Invítame a un café"       // igual que CACHE en sw.js: para avisar de versión nueva
 const MASTERY_KEY = 'tes_mastered_ids_v1';
 const STREAK_KEY = 'tes_qstreak_v1';   // preguntas acertadas una vez (a un acierto de quedar dominadas)
@@ -656,6 +656,68 @@ function openXmasGift(pass){
     box.innerHTML = `<div class="gift-open coal"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 34L12 22L22 16L34 18L41 28L37 38L22 41Z" fill="#2B2B30" stroke="#111" stroke-width="1.2"/><path d="M15 25L21 21L28 22M26 32L33 29" stroke="#55555E" stroke-width="1.4" stroke-linecap="round"/></svg><div><b>Carbón… del dulce</b><span>Esta vez toca carbón, pero los Reyes confían en ti: repasa las falladas y el próximo es regalo.</span></div></div>`;
     vibrate(30);
   }
+}
+
+
+/* ---------------- PREGUNTAS RESPONDIDAS ----------------
+   Lista de todas las preguntas que se han contestado alguna vez, con su estado:
+   dominada (2 aciertos seguidos), acertada una vez o fallada la última vez. */
+let answeredFilter = 'all';
+function answeredStatusMap(){
+  const map = {};
+  loadMasteredIds().forEach(id=>{ map[id] = 'ok'; });
+  Object.keys(safeGetJSON(STREAK_KEY, {}) || {}).forEach(id=>{ map[id] = 'half'; });
+  loadFailedIds().forEach(id=>{ map[id] = 'no'; });
+  return map;
+}
+function answeredOf(subjectId){
+  const st = answeredStatusMap();
+  const pool = subjectId ? questionsOf(subjectId) : QUESTIONS;
+  return pool.filter(q=>st[q.id]).map(q=>({ q, st: st[q.id] }));
+}
+function answeredCardHtml(subjectId){
+  const n = answeredOf(subjectId).length;
+  const total = subjectId ? questionsOf(subjectId).length : QUESTIONS.length;
+  return `<button type="button" class="answered-card" data-action="openAnswered" data-args='[${subjectId ? '"' + subjectId + '"' : 'null'}]' ${n ? '' : 'disabled'}>
+    <span class="ac-icon">${icon('check',20)}</span>
+    <span class="ac-body"><b>Preguntas respondidas</b><span>${n ? `${n} de ${total} · ver el listado con la respuesta correcta` : 'Aún no has respondido ninguna'}</span></span>
+    ${n ? icon('chevronRight',18) : ''}
+  </button>`;
+}
+function openAnswered(subjectId, filter){
+  answeredFilter = filter || 'all';
+  renderAnswered(subjectId || null);
+  window.scrollTo(0,0);
+}
+function renderAnswered(subjectId){
+  clearTimer();
+  const s = subjectId ? getSubject(subjectId) : null;
+  document.getElementById('topbarSub').textContent = 'Preguntas respondidas' + (s ? ' · ' + s.short : '');
+  const all = answeredOf(subjectId);
+  const count = k => all.filter(x=>x.st === k).length;
+  const order = { no:0, half:1, ok:2 };
+  const list = all.filter(x=>answeredFilter === 'all' || x.st === answeredFilter)
+    .sort((a,b)=>(order[a.st] - order[b.st]) || (a.q.subject < b.q.subject ? -1 : a.q.subject > b.q.subject ? 1 : 0) || String(a.q.exam).localeCompare(String(b.q.exam), 'es', {numeric:true}));
+  const LBL = { no:'Fallada', half:'Acertada 1 vez', ok:'Dominada' };
+  const chip = (k, label, n) => `<button type="button" class="af-chip ${answeredFilter === k ? 'on' : ''}" data-action="openAnswered" data-args='[${subjectId ? '"' + subjectId + '"' : 'null'}, "${k}"]'>${label} <b>${n}</b></button>`;
+  document.getElementById('screen').innerHTML = `
+    <div class="answered-screen">
+      <button class="back-link" data-action="${subjectId ? 'openSubject' : 'renderHome'}" ${subjectId ? `data-args='["${subjectId}"]'` : ''}>${icon('chevronLeft',16)} ${s ? escapeHtml(s.short) : 'Inicio'}</button>
+      <h2 class="answered-title">Preguntas respondidas</h2>
+      <p class="sim-hint">${all.length} ${all.length === 1 ? 'pregunta' : 'preguntas'}${s ? ' de ' + escapeHtml(s.name) : ' de todas las asignaturas'}. Se muestra cómo te fue la última vez.</p>
+      <div class="af-chips">
+        ${chip('all', 'Todas', all.length)}${chip('no', 'Falladas', count('no'))}${chip('half', 'Acertadas 1 vez', count('half'))}${chip('ok', 'Dominadas', count('ok'))}
+      </div>
+      ${list.length ? list.map(({q, st})=>{
+        const sj = getSubject(q.subject);
+        return `<div class="review-item" style="--sc:${sj.color}">
+          <div class="review-tag"><span>${s ? '' : escapeHtml(sj.short) + ' · '}${escapeHtml(q.exam)} <i class="ans-st ${st}">${LBL[st]}</i></span>${favBtnHtml(q.id)}</div>
+          <div class="rq">${escapeHtml(q.text)}</div>
+          <div class="ra correct-ans">Correcta: ${escapeHtml(q.options[q.correct])}</div>
+          ${q.e ? `<div class="explain">${icon('book',14)} <span>${escapeHtml(q.e)}</span></div>` : ''}
+        </div>`;
+      }).join('') : '<p class="empty-hint">No hay preguntas en este apartado.</p>'}
+    </div>`;
 }
 
 /* ---------------- UTIL ---------------- */
@@ -1459,6 +1521,7 @@ function renderHome(){
       ` : homeTab === 'duelos' ? `
       <div id="duelsBox" class="duels-box"></div>
       ` : `
+      ${answeredCardHtml(null)}
       <div class="section-label">Calendario de estudio</div>
       ${calendarHtml()}
 
@@ -1576,6 +1639,7 @@ function renderSubject(id){
       <button class="btn-pdf" data-action="downloadAnswersPdf" data-args='["${id}"]'>${icon('download',18)} PDF con todas las respuestas</button>
       ` : `
       <p class="sim-hint mastery-hint">Una pregunta cuenta como dominada cuando la aciertas dos veces seguidas. Si la fallas, vuelve a estar pendiente.</p>
+      ${answeredCardHtml(id)}
       <div class="section-label">Rendimiento por tema</div>
       ${statsListHtml(temaOrdered, k=>k.split('::').slice(1).join('::'), 'Haz algún test de esta asignatura para ver tu rendimiento por tema.')}
 
@@ -1962,6 +2026,7 @@ const ACTIONS = {
   reviewFailed,
   selectAnswer,
   startAllTest,
+  openAnswered,
   startUvas,
   openXmasGift,
   toggleXmas,

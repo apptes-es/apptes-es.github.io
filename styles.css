@@ -1448,3 +1448,23 @@ html:not([data-theme]) .hero.xmas .xmas-verse span{color:#F3E2B5;}
 .casilla-banner svg{flex-shrink:0;}
 [data-theme="dark"] .casilla-banner{background:#3A2F0C; color:#F2D675;}
 @media (prefers-reduced-motion: reduce){ .gift-box svg, .uvas-fill{animation:none;} }
+
+/* --- Preguntas respondidas --- */
+.answered-card{width:100%; display:flex; align-items:center; gap:12px; text-align:left; font:inherit; cursor:pointer;
+  background:var(--card-bg); color:var(--text); border:1px solid var(--border); border-left:5px solid var(--ok); border-radius:14px; padding:12px 14px; margin:10px 0 6px;}
+.answered-card:disabled{opacity:.6; cursor:default;}
+.answered-card .ac-icon{flex-shrink:0; width:40px; height:40px; border-radius:50%; background:var(--ok-bg); color:var(--ok); display:flex; align-items:center; justify-content:center;}
+.answered-card .ac-icon svg{vertical-align:0 !important;}
+.answered-card .ac-body{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+.answered-card .ac-body b{font-size:15px;}
+.answered-card .ac-body span{font-size:12.5px; color:var(--text-muted);}
+.answered-screen{padding:16px 18px 40px;}
+.answered-title{font-size:26px; text-transform:uppercase; margin:8px 0 4px;}
+.af-chips{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 14px;}
+.af-chip{border:1.5px solid var(--border); background:var(--card-bg); color:var(--text); border-radius:999px; padding:6px 11px; font:inherit; font-size:13px; cursor:pointer;}
+.af-chip b{margin-left:3px;}
+.af-chip.on{background:var(--navy); border-color:var(--navy); color:#fff;}
+.ans-st{font-style:normal; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:10.5px; letter-spacing:0; text-transform:none;}
+.ans-st.ok{background:var(--ok-bg); color:var(--ok-text);}
+.ans-st.half{background:var(--badge-bg); color:var(--badge-text);}
+.ans-st.no{background:var(--danger-bg); color:var(--danger-text);}
